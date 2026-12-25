@@ -83,7 +83,7 @@ footer a { color: var(--accent); text-decoration: none; }
       <span class="badge">🌐 Open Source</span>
       <span class="badge">🪟 Windows-first</span>
       <span class="badge">🆓 Free</span>
-      <span class="badge">🚀 v0.1.2</span>
+      <span class="badge">🚀 v0.1.6</span>
     </div>
     <h1>Download videos.<br><span>Auto-watch creators.</span></h1>
     <p>DownPilot is a creator-first download manager. Paste a link to download, or track your favorite creators and let it grab new content automatically.</p>
@@ -142,12 +142,17 @@ footer a { color: var(--accent); text-decoration: none; }
       <div class="feature">
         <div class="feature-icon">🔄</div>
         <h3>Auto-Updates</h3>
-        <p>Checks on startup + daily. Downloads in background, prompts before restart.</p>
+        <p>App checks on startup + daily, downloads in background, prompts before restart. Download tools update themselves too.</p>
       </div>
       <div class="feature">
         <div class="feature-icon">📦</div>
         <h3>Self-Contained</h3>
-        <p>Go sidecar auto-manages yt-dlp, ffmpeg, gallery-dl, deno — SHA-256 verified. No manual setup.</p>
+        <p>Go sidecar auto-manages yt-dlp, ffmpeg, gallery-dl, deno — downloads missing tools, keeps them at the latest version, SHA-256 verified. No manual setup, no stale extractors.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">💾</div>
+        <h3>Backup &amp; Restore</h3>
+        <p>Export prospects + download history to a file; import on a new PC without re-downloading anything. Your data survives crashes and power cuts.</p>
       </div>
     </div>
     <div class="platforms">
@@ -178,7 +183,7 @@ footer a { color: var(--accent); text-decoration: none; }
       <div class="step">
         <div class="step-num">3</div>
         <h3>Download</h3>
-        <p>Pick quality, hit download. Missing tools? The app downloads them automatically.</p>
+        <p>Pick quality, hit download. Missing tools? The app downloads them automatically — and keeps them up to date.</p>
       </div>
     </div>
   </div>
@@ -199,7 +204,7 @@ footer a { color: var(--accent); text-decoration: none; }
       </div>
       <div class="faq-item">
         <h4>Some videos fail to download?</h4>
-        <p>Usually a login wall. Add cookies in Settings → Cookie profiles. Or enable Smart Mode with a proxy.</p>
+        <p>Usually a login wall — add cookies in Settings → Cookie profiles, or enable Smart Mode with a proxy. If a site changed recently, Settings → Download / update all fetches the latest extractors (yt-dlp and gallery-dl also auto-update after startup).</p>
       </div>
       <div class="faq-item">
         <h4>Will it re-download deleted files?</h4>
@@ -207,7 +212,7 @@ footer a { color: var(--accent); text-decoration: none; }
       </div>
       <div class="faq-item">
         <h4>How do updates work?</h4>
-        <p>The app checks GitHub Releases on startup and daily. Updates download in background; you'll be asked before restarting.</p>
+        <p>The app checks GitHub Releases on startup and daily. Updates download in background; you'll be asked before restarting. The download tools (yt-dlp, gallery-dl) also auto-update in the background after startup, so site changes don't break your downloads.</p>
       </div>
     </div>
   </div>
