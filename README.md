@@ -7,7 +7,7 @@
 
 Built on a DownVid-grade engine: yt-dlp + gallery-dl behind an engine router with fallback, chunked multi-part downloads with resume, a Go sidecar that manages all runtime dependencies, Smart Mode (proxy for extraction, direct for download), per-platform cookie profiles, and a Deno POT server for YouTube.
 
-## ✨ Features (v0.1.2)
+## ✨ Features (v0.1.6)
 
 **📊 Dashboard** — stats at a glance: downloads, storage, top speed, success rate, live speed graph, platform breakdown, top creators, 7-day chart, recent activity.
 
@@ -19,7 +19,8 @@ Built on a DownVid-grade engine: yt-dlp + gallery-dl behind an engine router wit
 - Per-creator multi-platform links (TikTok, YouTube, Instagram, X, Snapchat) → one folder
 - Auto-check every 15m–24h (configurable), new content auto-downloaded
 - Seen-tracking by content ID — deleted files **never** re-download
-- Search, status/platform filters, sort, collapsible cards, bulk actions
+- Search, status/platform filters, sort, collapsible cards, bulk actions, Expand All / Select All
+- Export/import prospects + seen history (backup or share); data survives crashes and power cuts
 - Grid/list view, health ring, download counts, one-click folder open
 - Per-link status with auto-pause on repeated failures + suggested fixes
 
@@ -29,7 +30,7 @@ Built on a DownVid-grade engine: yt-dlp + gallery-dl behind an engine router wit
 
 **⚙️ Settings** — download folder, concurrency, Smart Mode proxies, POT server, cookie profiles, runtime dependencies, auto-updates.
 
-**🔄 Auto-updates** — checks on startup + daily via GitHub Releases, downloads in background, prompts before restart.
+**🔄 Auto-updates** — checks on startup + daily via GitHub Releases, downloads in background, prompts before restart. Download tools (yt-dlp, gallery-dl) auto-update in the background after startup; one-click latest update for all tools in Settings.
 
 ## 📥 Download
 
