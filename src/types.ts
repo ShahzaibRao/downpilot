@@ -193,7 +193,7 @@ export interface Settings {
 /** window.dpApi — exposed by electron/preload/index.ts */
 export interface DpApi {
   getDepsStatus(): Promise<DepsStatus>
-  fetchDeps(only?: string[]): Promise<boolean>
+  fetchDeps(only?: string[], update?: boolean): Promise<boolean>
   onDepsProgress(cb: (evt: DepsProgressEvent) => void): () => void
   queueAdd(opts: { url: string; quality: Quality; scopeOpts?: ScopeOpts }): Promise<QueueTask>
   queueList(): Promise<QueueTask[]>
