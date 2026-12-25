@@ -223,7 +223,7 @@
 
     <div class="card">
       <h3><span class="sec-icon">⚙️</span> Runtime dependencies</h3>
-      <p class="muted">Managed by the <code>dp-deps</code> sidecar. Missing tools are downloaded with SHA-256 verification.</p>
+      <p class="muted">Managed by the <code>dp-deps</code> sidecar. Update fetches the latest upstream versions (SHA-256 verified where upstream publishes checksums); yt-dlp and gallery-dl also auto-update in the background after startup.</p>
 
       <div v-if="loading" class="muted">Detecting…</div>
       <div v-else-if="error" class="badge err">{{ error }}</div>
@@ -303,7 +303,7 @@ async function downloadDep(kind: string) {
   busy.value = kind
   progress[kind] = 0
   try {
-    await window.dpApi.fetchDeps([kind])
+    await window.dpApi.fetchDeps([kind], true)
   } finally {
     busy.value = null
     delete progress[kind]
@@ -314,7 +314,7 @@ async function downloadDep(kind: string) {
 async function downloadAll() {
   busy.value = '__all__'
   try {
-    await window.dpApi.fetchDeps()
+    await window.dpApi.fetchDeps(undefined, true)
   } finally {
     busy.value = null
     for (const k of Object.keys(progress)) delete progress[k]
