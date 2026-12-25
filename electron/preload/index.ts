@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld('dpApi', {
    * Download deps via the sidecar. Resolves when done; progress arrives
    * through onDepsProgress as NDJSON events ({event, tool, downloaded, total...}).
    */
-  fetchDeps: (only?: string[]) => ipcRenderer.invoke('deps:fetch', only),
+  fetchDeps: (only?: string[], update?: boolean) => ipcRenderer.invoke('deps:fetch', only, update),
 
   /** Subscribe to sidecar progress events. Returns an unsubscribe function. */
   onDepsProgress: (cb: (evt: Record<string, unknown>) => void) => {

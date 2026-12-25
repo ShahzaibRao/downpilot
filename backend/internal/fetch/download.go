@@ -73,9 +73,16 @@ func (o *Options) client() (*http.Client, error) {
 	if o.HTTPClient != nil {
 		return o.HTTPClient, nil
 	}
+	return NewHTTPClient(o.Proxy, o.Timeout)
+}
+
+// NewHTTPClient builds the download HTTP client (proxy-aware). Exported so
+// the update resolver's GitHub API calls go through the same proxy as the
+// downloads themselves.
+func NewHTTPClient(proxy string, timeout time.Duration) (*http.Client, error) {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
-	if o.Proxy != "" {
-		u, err := url.Parse(o.Proxy)
+	if proxy != "" {
+		u, err := url.Parse(proxy)
 		if err != nil {
 			return nil, fmt.Errorf("invalid proxy address: %w", err)
 		}
@@ -83,7 +90,6 @@ func (o *Options) client() (*http.Client, error) {
 	} else {
 		transport.Proxy = http.ProxyFromEnvironment
 	}
-	timeout := o.Timeout
 	if timeout <= 0 {
 		timeout = 30 * time.Minute
 	}

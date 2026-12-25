@@ -10,7 +10,7 @@
 // Usage:
 //
 //	dp-deps detect  --managed-dir <dir> [--manual yt-dlp=<path>] [--json]
-//	dp-deps fetch   --managed-dir <dir> [--only yt-dlp,ffmpeg] [--proxy <url>] [--force]
+//	dp-deps fetch   --managed-dir <dir> [--only yt-dlp,ffmpeg] [--proxy <url>] [--force] [--update]
 //	dp-deps version
 package main
 
@@ -79,7 +79,9 @@ fetch flags:
   --managed-dir <dir>     Managed dir (required)
   --only <a,b>            Only download the given deps, comma-separated (default: all)
   --proxy <url>           Proxy for downloads
-  --force                 Re-download even if already present
+  --force                 Re-download even if already present (pinned versions)
+  --update                Update to the latest upstream versions (never downgrades;
+                          falls back to the pinned build if the lookup fails)
   --timeout <sec>          Per-request timeout, default 1800
 `)
 }
@@ -145,7 +147,8 @@ func runFetch(args []string) {
 	managedDir := fs.String("managed-dir", "", "managed dir (required)")
 	only := fs.String("only", "", "only download the given deps, comma-separated")
 	proxy := fs.String("proxy", "", "download proxy")
-	force := fs.Bool("force", false, "re-download even if present")
+	force := fs.Bool("force", false, "re-download even if present (pinned versions)")
+	update := fs.Bool("update", false, "update to the latest upstream versions (never downgrades)")
 	timeout := fs.Int("timeout", 1800, "per-request timeout (seconds)")
 	_ = fs.Parse(args)
 
@@ -160,23 +163,62 @@ func runFetch(args []string) {
 		}
 	}
 
-	tasks, err := manifest.Tasks(*managedDir, onlyList)
-	if err != nil {
-		cli.Fail(err.Error())
-	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
-	// Without --force, skip deps that already exist and are executable
-	if !*force {
-		tasks = filterMissing(tasks, *managedDir)
+	var tasks []fetch.Task
+	var notes []manifest.UpdateNote
+	if *update {
+		// Update mode: resolve latest upstream per tool. Present tools are
+		// replaced only when a newer build exists; lookup failures fall
+		// back to the pinned build when missing/older (never a downgrade).
+		client, err := fetch.NewHTTPClient(*proxy, 60*time.Second)
+		if err != nil {
+			cli.Fail(err.Error())
+		}
+		updater := &manifest.Updater{Client: client}
+		tasks, notes, err = updater.UpdateTasks(ctx, manifest.CurrentPlatform(), *managedDir, onlyList)
+		if err != nil {
+			cli.Fail(err.Error())
+		}
+		for _, n := range notes {
+			msg := n.Message
+			if msg == "" && n.Action == "update" {
+				msg = n.From + " -> " + n.To
+			}
+			if msg == "" && n.Action == "up-to-date" {
+				msg = "already at " + n.To
+			}
+			cli.Emit(fetch.Event{Event: n.Action, Tool: n.Tool, Message: msg})
+			cli.Log(n.Tool + " " + n.Action + " " + msg)
+		}
+	} else {
+		var err error
+		tasks, err = manifest.Tasks(*managedDir, onlyList)
+		if err != nil {
+			cli.Fail(err.Error())
+		}
+		// Without --force, skip deps that already exist and are executable
+		if !*force {
+			tasks = filterMissing(tasks, *managedDir)
+		}
 	}
 	if len(tasks) == 0 {
+		if *update {
+			// All up-to-date (or skipped): success, report current versions.
+			opts := rt.Options{ManagedDir: *managedDir}
+			results := make([]rt.Result, 0, len(notes))
+			for _, n := range notes {
+				results = append(results, rt.FindOne(rt.Kind(n.Tool), opts))
+			}
+			cli.Emit(map[string]any{"event": "done", "installed": []fetch.Event{}, "results": results, "notes": notes})
+			cli.Log("all dependencies already up to date")
+			return
+		}
 		cli.Emit(map[string]any{"event": "done", "skipped": true, "message": "dependencies already present, nothing to download"})
 		cli.Log("all dependencies already present, skipping download")
 		return
 	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	emit := func(e fetch.Event) {
 		cli.Emit(e)
@@ -191,7 +233,7 @@ func runFetch(args []string) {
 	}
 
 	summary := make([]fetch.Event, 0, 8)
-	err = fetch.Install(ctx, tasks, fetch.Options{
+	err := fetch.Install(ctx, tasks, fetch.Options{
 		Proxy:   *proxy,
 		Timeout: time.Duration(*timeout) * time.Second,
 		Emit:    emit,
@@ -212,7 +254,11 @@ func runFetch(args []string) {
 	for _, task := range tasks {
 		results = append(results, rt.FindOne(rt.Kind(task.Tool), opts))
 	}
-	cli.Emit(map[string]any{"event": "done", "installed": summary, "results": results})
+	done := map[string]any{"event": "done", "installed": summary, "results": results}
+	if len(notes) > 0 {
+		done["notes"] = notes
+	}
+	cli.Emit(done)
 	cli.Log("dependency installation complete")
 }
 

@@ -113,13 +113,39 @@ ipcMain.handle('deps:status', async () => {
 })
 
 /**
- * Fetch deps. Progress streams back as 'deps:progress' events;
- * the invoke promise resolves when the sidecar exits 0.
+ * Fetch deps. With update=true the sidecar resolves the LATEST upstream
+ * versions (never downgrades; pinned fallback if the lookup fails) —
+ * this is what the Settings "Download / update all" button must use,
+ * because a plain fetch skips tools that are already present and the
+ * pinned builds go stale as sites change. Progress streams back as
+ * 'deps:progress' events; the promise resolves when the sidecar exits 0.
  */
-ipcMain.handle('deps:fetch', async (event, only?: string[]) => {
-  const args = ['fetch', '--managed-dir', managedDir()]
-  if (only && only.length > 0) args.push('--only', only.join(','))
-  await streamNdjson(sidecarPath(), args, (evt) => {
+let depsFetchPromise: Promise<void> | null = null
+
+async function runDepsFetch(only: string[] | undefined, update: boolean, onEvent?: (evt: unknown) => void): Promise<void> {
+  // One sidecar fetch at a time (concurrent runs would fight over the same
+  // binaries). Callers queue behind a running fetch, then run their own —
+  // a manual update click during the startup background update still gets
+  // its own pass (fast up-to-date checks) and fresh versions afterwards.
+  while (depsFetchPromise) {
+    await depsFetchPromise.catch(() => {})
+  }
+  const run = (async () => {
+    const args = ['fetch', '--managed-dir', managedDir()]
+    if (update) args.push('--update')
+    if (only && only.length > 0) args.push('--only', only.join(','))
+    await streamNdjson(sidecarPath(), args, (evt) => onEvent?.(evt))
+  })()
+  depsFetchPromise = run
+  try {
+    await run
+  } finally {
+    if (depsFetchPromise === run) depsFetchPromise = null
+  }
+}
+
+ipcMain.handle('deps:fetch', async (event, only?: string[], update?: boolean) => {
+  await runDepsFetch(only, update === true, (evt) => {
     event.sender.send('deps:progress', evt)
   })
   return true
@@ -137,6 +163,15 @@ app.whenReady().then(() => {
   } catch {
     /* best-effort */
   }
+  // Keep the fast-moving extractors current: yt-dlp/gallery-dl break as
+  // sites change, and pinned builds go stale within weeks (observed
+  // 2026-12-25: Oct pins could no longer download). Background update
+  // shortly after startup; the sidecar skips tools already at latest,
+  // never downgrades, and failures retry next launch. Manual update
+  // stays available in Settings.
+  setTimeout(() => {
+    runDepsFetch(['yt-dlp', 'gallery-dl'], true).catch(() => { /* best-effort */ })
+  }, 15_000)
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
